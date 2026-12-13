@@ -1,0 +1,66 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: Kora - automatización de Instagram
+
+Globals:
+  Function:
+    Runtime: nodejs22.x
+    MemorySize: 512
+    Timeout: 29
+    Environment:
+      Variables:
+        NODE_ENV: production
+        MONGODB_URI: '{{resolve:ssm:/kora/MONGODB_URI}}'
+        JWT_SECRET: '{{resolve:ssm:/kora/JWT_SECRET}}'
+        META_APP_ID: '{{resolve:ssm:/kora/META_APP_ID}}'
+        META_APP_SECRET: '{{resolve:ssm:/kora/META_APP_SECRET}}'
+        META_VERIFY_TOKEN: '{{resolve:ssm:/kora/META_VERIFY_TOKEN}}'
+        META_CONFIG_ID: '{{resolve:ssm:/kora/META_CONFIG_ID}}'
+        BASE_URL: '{{resolve:ssm:/kora/BASE_URL}}'
+        FRONTEND_URL: '{{resolve:ssm:/kora/FRONTEND_URL}}'
+        IG_ACCESS_TOKEN: '{{resolve:ssm:/kora/IG_ACCESS_TOKEN}}'
+        IG_USER_ID: '{{resolve:ssm:/kora/IG_USER_ID}}'
+  Api:
+    OpenApiVersion: 3.0.1
+    Cors:
+      AllowMethods: "'GET,POST,PUT,DELETE,OPTIONS'"
+      AllowHeaders: "'Content-Type,Authorization'"
+      AllowOrigin: "'https://kora.mellamowalter.cl'"
+
+Resources:
+  KoraFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: dist/lambda.handler
+      CodeUri: server/
+      Events:
+        ProxyRoot:
+          Type: Api
+          Properties:
+            Path: /
+            Method: ANY
+        ProxyAny:
+          Type: Api
+          Properties:
+            Path: /{proxy+}
+            Method: ANY
+    Metadata:
+      BuildMethod: makefile
+
+  KoraScheduler:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: dist/lambdaScheduler.handler
+      CodeUri: server/
+      Events:
+        Tick:
+          Type: Schedule
+          Properties:
+            Schedule: rate(1 minute)
+    Metadata:
+      BuildMethod: makefile
+
+Outputs:
+  ApiUrl:
+    Description: URL pública de la API
+    Value: !Sub 'https://${ServerlessRestApi}.execute-api.${AWS::Region}.amazonaws.com/Prod'

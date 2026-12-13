@@ -1,0 +1,23 @@
+import { create } from 'zustand'
+import { api } from '../lib/api'
+
+interface AuthState {
+  token: string | null
+  login: (email: string, password: string) => Promise<void>
+  logout: () => void
+}
+
+export const useAuth = create<AuthState>((set) => ({
+  token: localStorage.getItem('token'),
+
+  login: async (email, password) => {
+    const { token } = await api.post<{ token: string }>('/auth/login', { email, password })
+    localStorage.setItem('token', token)
+    set({ token })
+  },
+
+  logout: () => {
+    localStorage.removeItem('token')
+    set({ token: null })
+  },
+}))
